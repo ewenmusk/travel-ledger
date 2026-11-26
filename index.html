@@ -34,7 +34,7 @@ label.f:first-child{margin-top:0}
 input,select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
 input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
 .row{display:flex;gap:8px;align-items:center}
-.row>*{flex:1}
+.row>*{flex:1;min-width:0}
 .amt{font-size:24px;font-weight:700}
 .seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
 .seg button{flex:1;border:0;background:transparent;font:inherit;font-weight:600;padding:10px;border-radius:9px;color:var(--muted);cursor:pointer;min-height:44px}
@@ -113,7 +113,7 @@ nav button.on{color:var(--accent);font-weight:700}
     <form id="form" class="card" autocomplete="off">
       <label class="f">金額</label>
       <div class="row">
-        <input id="f-amt" class="amt" type="number" inputmode="decimal" step="any" min="0" placeholder="0" style="flex:2">
+        <input id="f-amt" class="amt" type="number" inputmode="decimal" step="any" min="0" placeholder="輸入金額" style="flex:2">
         <select id="f-cur" style="flex:1"></select>
       </div>
 
@@ -312,12 +312,15 @@ function updatePreview() {
 function renderForm() {
   document.querySelectorAll('#f-method button').forEach(b => b.classList.toggle('on', b.dataset.m === method));
   $('#f-cat').innerHTML = CATS.map(([id, ic, nm]) => `<button type="button" class="chip ${id === cat ? 'on' : ''}" data-c="${id}">${ic} ${nm}</button>`).join('');
+  const addChip = `<button type="button" class="chip" data-add="1" style="border-style:dashed">＋ 新增旅伴</button>`;
   if (!S.members.length) {
-    $('#f-payer').innerHTML = $('#f-split').innerHTML = '<span class="muted">請先到「⚙️ 設定」新增旅伴</span>';
+    $('#f-payer').innerHTML = addChip + '<div class="hint" style="width:100%">先把一起出去玩的人（包含自己）一個一個加進來</div>';
+    $('#f-split').innerHTML = '<span class="muted">加入旅伴後就能選</span>';
+    updatePreview();
     return;
   }
   if (!S.members.includes(payer)) payer = S.members[0];
-  $('#f-payer').innerHTML = S.members.map(m => `<button type="button" class="chip ${m === payer ? 'on' : ''}" data-n="${esc(m)}">${esc(m)}</button>`).join('');
+  $('#f-payer').innerHTML = S.members.map(m => `<button type="button" class="chip ${m === payer ? 'on' : ''}" data-n="${esc(m)}">${esc(m)}</button>`).join('') + addChip;
   $('#f-split').innerHTML = S.members.map(m => `<button type="button" class="chip ${split.has(m) ? 'on' : ''}" data-n="${esc(m)}">${esc(m)}</button>`).join('');
   updatePreview();
 }
@@ -345,7 +348,23 @@ $('#f-cur').onchange = fillRate;
 $('#f-amt').oninput = updatePreview;
 $('#f-rate').oninput = () => { rateTouched = true; updatePreview(); };
 $('#f-cat').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; cat = b.dataset.c; renderForm(); };
-$('#f-payer').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; payer = b.dataset.n; renderForm(); };
+$('#f-payer').onclick = e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  if (b.dataset.add) return promptMember();
+  payer = b.dataset.n; renderForm();
+};
+function addMember(n) {
+  n = (n || '').trim();
+  if (!n) return false;
+  if (S.members.includes(n)) { toast('已經有這個人了'); return false; }
+  S.members.push(n); if (!editingId) split.add(n);
+  if (S.members.length === 1) payer = n;
+  save(); renderAll(); toast(`已新增 ${n}`); return true;
+}
+function promptMember() {
+  // 連續新增，直到按取消或留空
+  while (addMember(prompt(S.members.length ? '再加一位旅伴的名字（不用了就按取消）' : '輸入旅伴名字（例如：自己的名字）'))) {}
+}
 $('#f-split').onclick = e => {
   const b = e.target.closest('.chip'); if (!b) return;
   const n = b.dataset.n; split.has(n) ? split.delete(n) : split.add(n); renderForm();
@@ -358,7 +377,7 @@ $('#del-btn').onclick = () => {
 };
 $('#form').onsubmit = ev => {
   ev.preventDefault();
-  if (!S.members.length) { toast('請先新增旅伴'); showTab('set'); return; }
+  if (!S.members.length) { toast('請先新增旅伴'); promptMember(); if (!S.members.length) return; }
   const amount = parseFloat($('#f-amt').value), cur = $('#f-cur').value;
   const rate = cur === S.homeCur ? 1 : parseFloat($('#f-rate').value);
   if (!(amount > 0)) return toast('請輸入金額');
@@ -503,13 +522,7 @@ function renderSettings() {
       <button class="btn ghost sm" type="button" data-apply="${cur}" style="flex:1">套用</button></div>`;
   }).join('') || '<div class="muted">尚無外幣</div>';
 }
-$('#add-member').onclick = () => {
-  const n = $('#new-member').value.trim();
-  if (!n) return;
-  if (S.members.includes(n)) return toast('已經有這個人了');
-  S.members.push(n); if (!editingId) split.add(n);
-  $('#new-member').value = ''; save(); renderAll(); toast(`已新增 ${n}`);
-};
+$('#add-member').onclick = () => { if (addMember($('#new-member').value)) $('#new-member').value = ''; };
 $('#new-member').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#add-member').click(); } };
 $('#members').onclick = e => {
   const b = e.target.closest('.x'); if (!b) return;
@@ -571,7 +584,6 @@ function renderAll() { renderForm(); renderList(); renderSum(); renderSettings()
 
 /* ---------- 啟動 ---------- */
 resetForm(); renderAll(); renderRateStatus(); fetchRates();
-if (!S.members.length) showTab('set');
 </script>
 </body>
 </html>
