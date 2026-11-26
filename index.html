@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0f766e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>出國記帳</title>
@@ -19,6 +19,8 @@
   --card-c:#a5b4fc;--card-soft:#262a4d;--danger:#f87171;}
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button{touch-action:manipulation}
 html,body{margin:0;background:var(--bg);color:var(--text);
   font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:16px;line-height:1.5}
 header{position:sticky;top:0;z-index:5;background:var(--accent);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px}
@@ -31,7 +33,7 @@ section.tab{display:none}section.tab.on{display:block}
 .card h2{font-size:15px;margin:0 0 10px;color:var(--muted);font-weight:600}
 label.f{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px;font-weight:600}
 label.f:first-child{margin-top:0}
-input,select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+input,select{font:inherit;font-size:16px;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
 input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
 .row{display:flex;gap:8px;align-items:center}
 .row>*{flex:1;min-width:0}
@@ -98,6 +100,13 @@ nav button.on{color:var(--accent);font-weight:700}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .editing-bar{display:none;background:var(--cash-soft);color:var(--cash);border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:14px;font-weight:600;align-items:center;justify-content:space-between}
 .editing-bar.on{display:flex}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 70px) 16px 16px}
+.sheet.on{display:flex}
+.sheet-box{background:var(--card);border-radius:16px;padding:18px;width:100%;max-width:420px}
+.sheet-box h3{margin:0 0 12px;font-size:18px}
+.sheet-box input{font-size:18px}
+.sheet-box .row{margin-top:4px}
+.sheet-box .row .btn{margin-top:12px}
 </style>
 </head>
 <body>
@@ -204,6 +213,17 @@ nav button.on{color:var(--accent);font-weight:700}
   <button data-t="set"><span>⚙️</span>設定</button>
 </nav>
 <div id="toast"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-box">
+    <h3>👥 新增旅伴</h3>
+    <input id="sheet-input" type="text" placeholder="輸入名字（包含自己）" enterkeyhint="done" autocomplete="off">
+    <div class="hint" id="sheet-list"></div>
+    <div class="row">
+      <button class="btn ghost" type="button" id="sheet-close">完成</button>
+      <button class="btn" type="button" id="sheet-add">加入</button>
+    </div>
+  </div>
+</div>
 
 <script>
 'use strict';
@@ -361,10 +381,27 @@ function addMember(n) {
   if (S.members.length === 1) payer = n;
   save(); renderAll(); toast(`已新增 ${n}`); return true;
 }
-function promptMember() {
-  // 連續新增，直到按取消或留空
-  while (addMember(prompt(S.members.length ? '再加一位旅伴的名字（不用了就按取消）' : '輸入旅伴名字（例如：自己的名字）'))) {}
+// 頁面內的新增旅伴視窗（不用 prompt，避免部分手機放大或跳出怪視窗）
+function renderSheetList() {
+  $('#sheet-list').textContent = S.members.length ? '目前：' + S.members.join('、') : '可以一次加好幾位，加完按「完成」';
 }
+function promptMember() {
+  renderSheetList(); $('#sheet-input').value = '';
+  $('#sheet').classList.add('on');
+  setTimeout(() => $('#sheet-input').focus(), 50);
+}
+function sheetAdd() {
+  if (addMember($('#sheet-input').value)) { $('#sheet-input').value = ''; renderSheetList(); }
+  $('#sheet-input').focus();
+}
+function closeSheet() {
+  if ($('#sheet-input').value.trim()) addMember($('#sheet-input').value);
+  $('#sheet-input').blur(); $('#sheet').classList.remove('on');
+}
+$('#sheet-add').onclick = sheetAdd;
+$('#sheet-close').onclick = closeSheet;
+$('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
+$('#sheet-input').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); sheetAdd(); } };
 $('#f-split').onclick = e => {
   const b = e.target.closest('.chip'); if (!b) return;
   const n = b.dataset.n; split.has(n) ? split.delete(n) : split.add(n); renderForm();
@@ -377,7 +414,7 @@ $('#del-btn').onclick = () => {
 };
 $('#form').onsubmit = ev => {
   ev.preventDefault();
-  if (!S.members.length) { toast('請先新增旅伴'); promptMember(); if (!S.members.length) return; }
+  if (!S.members.length) { toast('請先新增旅伴'); promptMember(); return; }
   const amount = parseFloat($('#f-amt').value), cur = $('#f-cur').value;
   const rate = cur === S.homeCur ? 1 : parseFloat($('#f-rate').value);
   if (!(amount > 0)) return toast('請輸入金額');
