@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>出國記帳</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✈️</text></svg>">
+<style>
+:root{
+  --bg:#f4f6f5;--card:#fff;--text:#1c2422;--muted:#6b7773;--line:#e3e8e6;
+  --accent:#0f766e;--accent-soft:#e0f2ef;--cash:#b45309;--cash-soft:#fef3c7;
+  --card-c:#4338ca;--card-soft:#e0e7ff;--danger:#dc2626;--radius:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f1413;--card:#1a2120;--text:#e7eeec;--muted:#93a19c;--line:#2a3331;
+  --accent:#2dd4bf;--accent-soft:#123a35;--cash:#fbbf24;--cash-soft:#3a2e0e;
+  --card-c:#a5b4fc;--card-soft:#262a4d;--danger:#f87171;}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:16px;line-height:1.5}
+header{position:sticky;top:0;z-index:5;background:var(--accent);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px}
+@media (prefers-color-scheme:dark){header{background:#134e48}}
+header h1{margin:0;font-size:19px;font-weight:700}
+header .sub{font-size:12px;opacity:.85}
+main{max-width:640px;margin:0 auto;padding:14px 14px calc(90px + env(safe-area-inset-bottom))}
+section.tab{display:none}section.tab.on{display:block}
+.card{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:12px;border:1px solid var(--line)}
+.card h2{font-size:15px;margin:0 0 10px;color:var(--muted);font-weight:600}
+label.f{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px;font-weight:600}
+label.f:first-child{margin-top:0}
+input,select{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.amt{font-size:24px;font-weight:700}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;font:inherit;font-weight:600;padding:10px;border-radius:9px;color:var(--muted);cursor:pointer;min-height:44px}
+.seg button.on.cash{background:var(--cash-soft);color:var(--cash)}
+.seg button.on.card{background:var(--card-soft);color:var(--card-c)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;font-size:15px;padding:8px 14px;border-radius:999px;cursor:pointer;min-height:40px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (prefers-color-scheme:dark){.chip.on{color:#06201d}}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+.preview{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--accent-soft);font-size:15px}
+.preview b{font-size:18px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:700;font-size:17px;background:var(--accent);color:#fff;cursor:pointer;margin-top:16px;min-height:48px}
+@media (prefers-color-scheme:dark){.btn{color:#06201d}}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--line);font-size:15px;padding:11px;margin-top:8px}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid var(--line);font-size:15px;padding:11px;margin-top:8px}
+.btn.sm{display:inline-block;width:auto;padding:8px 14px;font-size:14px;margin:0;min-height:38px}
+.muted{color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:36px 10px}
+.day{font-size:13px;color:var(--muted);font-weight:700;margin:16px 4px 6px;display:flex;justify-content:space-between}
+.item{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;cursor:pointer}
+.item .ic{font-size:22px;width:30px;text-align:center}
+.item .mid{flex:1;min-width:0}
+.item .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .m{font-size:12px;color:var(--muted)}
+.item .r{text-align:right;white-space:nowrap}
+.item .r .h{font-weight:700}
+.item .r .o{font-size:12px;color:var(--muted)}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;margin-right:4px}
+.tag.cash{background:var(--cash-soft);color:var(--cash)}
+.tag.card{background:var(--card-soft);color:var(--card-c)}
+.big{font-size:34px;font-weight:800;letter-spacing:-.5px}
+.split2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.stat{border-radius:10px;padding:10px 12px}
+.stat.cash{background:var(--cash-soft)}.stat.card{background:var(--card-soft)}
+.stat .l{font-size:12px;font-weight:700}
+.stat.cash .l{color:var(--cash)}.stat.card .l{color:var(--card-c)}
+.stat .v{font-size:18px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td:first-child,th:first-child{text-align:left}
+tr:last-child td{border-bottom:0}
+.pos{color:var(--accent);font-weight:700}.neg{color:var(--danger);font-weight:700}
+.xfer{display:flex;align-items:center;gap:10px;padding:12px;border-radius:12px;background:var(--accent-soft);margin-bottom:8px;font-size:16px}
+.xfer .arrow{color:var(--muted)}
+.xfer .who{font-weight:700}
+.xfer .amtx{margin-left:auto;font-weight:800;font-size:18px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.catrow{margin-bottom:10px;font-size:14px}
+.catrow .row>*{flex:initial}.catrow .row span:last-child{margin-left:auto;font-weight:600}
+.member{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.member:last-child{border-bottom:0}
+.x{border:0;background:transparent;color:var(--danger);font-size:14px;cursor:pointer;padding:8px}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:transparent;font:inherit;font-size:12px;color:var(--muted);padding:8px 0 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button span{font-size:22px;line-height:1.1}
+nav button.on{color:var(--accent);font-weight:700}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:#1c2422;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:9;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.editing-bar{display:none;background:var(--cash-soft);color:var(--cash);border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:14px;font-weight:600;align-items:center;justify-content:space-between}
+.editing-bar.on{display:flex}
+</style>
+</head>
+<body>
+<header>
+  <h1>✈️ 出國記帳</h1>
+  <div class="sub" id="rate-status">匯率載入中…</div>
+</header>
+
+<main>
+  <!-- ===== 記一筆 ===== -->
+  <section class="tab on" id="tab-add">
+    <div class="editing-bar" id="editing-bar"><span>✏️ 正在修改一筆帳</span><button class="btn ghost sm" type="button" id="cancel-edit">取消</button></div>
+    <form id="form" class="card" autocomplete="off">
+      <label class="f">金額</label>
+      <div class="row">
+        <input id="f-amt" class="amt" type="number" inputmode="decimal" step="any" min="0" placeholder="0" style="flex:2">
+        <select id="f-cur" style="flex:1"></select>
+      </div>
+
+      <label class="f">付款方式</label>
+      <div class="seg" id="f-method">
+        <button type="button" data-m="cash" class="cash">💵 現金</button>
+        <button type="button" data-m="card" class="card">💳 刷卡</button>
+      </div>
+
+      <label class="f" id="rate-label">匯率</label>
+      <input id="f-rate" type="number" inputmode="decimal" step="any" min="0">
+      <div class="hint" id="rate-hint"></div>
+      <div class="preview" id="preview">≈ <b>—</b></div>
+
+      <label class="f">項目</label>
+      <div class="chips" id="f-cat"></div>
+      <input id="f-desc" type="text" placeholder="備註，例如：一蘭拉麵（可不填）" style="margin-top:8px">
+
+      <label class="f">誰先付錢</label>
+      <div class="chips" id="f-payer"></div>
+
+      <label class="f">分給誰（平均分攤）<button type="button" class="chip" id="split-all" style="float:right;padding:2px 10px;min-height:0;font-size:12px">全選</button></label>
+      <div class="chips" id="f-split"></div>
+
+      <label class="f">日期</label>
+      <input id="f-date" type="date">
+
+      <button class="btn" type="submit" id="save-btn">記下來</button>
+      <button class="btn danger" type="button" id="del-btn" style="display:none">刪除這筆</button>
+    </form>
+  </section>
+
+  <!-- ===== 明細 ===== -->
+  <section class="tab" id="tab-list"><div id="list"></div></section>
+
+  <!-- ===== 結算 ===== -->
+  <section class="tab" id="tab-sum"><div id="sum"></div></section>
+
+  <!-- ===== 設定 ===== -->
+  <section class="tab" id="tab-set">
+    <div class="card">
+      <h2>👥 旅伴</h2>
+      <div id="members"></div>
+      <div class="row" style="margin-top:10px">
+        <input id="new-member" type="text" placeholder="輸入名字" style="flex:3">
+        <button class="btn sm" type="button" id="add-member" style="flex:1">新增</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>💱 幣別</h2>
+      <label class="f">主要外幣（記帳預設）</label>
+      <select id="s-trip"></select>
+      <label class="f">結算用幣別（你的錢）</label>
+      <select id="s-home"></select>
+      <div class="hint" id="home-hint"></div>
+    </div>
+
+    <div class="card">
+      <h2>💳 刷卡</h2>
+      <label class="f">海外交易手續費（%）</label>
+      <input id="s-fee" type="number" inputmode="decimal" step="0.1" min="0">
+      <div class="hint">台灣信用卡一般是 1.5%。刷卡匯率 = 即時匯率 × (1 + 手續費)。</div>
+      <button class="btn ghost" type="button" id="refresh-rates">🔄 立即更新即時匯率</button>
+    </div>
+
+    <div class="card">
+      <h2>💵 現金匯率（你實際換匯的匯率）</h2>
+      <div id="cash-rates"></div>
+      <div class="hint">改這裡只會影響之後新記的帳；按「套用」可以把已記的現金帳也改成新匯率。</div>
+    </div>
+
+    <div class="card">
+      <h2>💾 資料</h2>
+      <div class="hint" style="margin-top:0">資料只存在這支手機的瀏覽器裡。要給旅伴看或換手機，可以匯出檔案再匯入。</div>
+      <button class="btn ghost" type="button" id="export">⬇️ 匯出資料</button>
+      <button class="btn ghost" type="button" id="import">⬆️ 匯入資料</button>
+      <input type="file" id="import-file" accept="application/json,.json" hidden>
+      <button class="btn danger" type="button" id="reset">🗑️ 清除全部，開新旅程</button>
+    </div>
+  </section>
+</main>
+
+<nav id="nav">
+  <button data-t="add" class="on"><span>✏️</span>記一筆</button>
+  <button data-t="list"><span>📋</span>明細</button>
+  <button data-t="sum"><span>🧮</span>結算</button>
+  <button data-t="set"><span>⚙️</span>設定</button>
+</nav>
+<div id="toast"></div>
+
+<script>
+'use strict';
+const CURS = {TWD:'新台幣',JPY:'日圓',KRW:'韓元',USD:'美元',EUR:'歐元',GBP:'英鎊',THB:'泰銖',HKD:'港幣',CNY:'人民幣',
+  SGD:'新加坡幣',MYR:'馬幣',VND:'越南盾',PHP:'菲律賓披索',IDR:'印尼盾',AUD:'澳幣',NZD:'紐幣',CAD:'加幣',CHF:'瑞士法郎',
+  CZK:'捷克克朗',TRY:'土耳其里拉',AED:'阿聯迪拉姆',MOP:'澳門幣'};
+const SYM = {TWD:'NT$',JPY:'¥',KRW:'₩',USD:'US$',EUR:'€',GBP:'£',THB:'฿',HKD:'HK$',CNY:'CN¥',SGD:'S$',AUD:'A$',NZD:'NZ$',CAD:'C$',VND:'₫',PHP:'₱'};
+const ZERO_DEC = new Set(['TWD','JPY','KRW','VND','IDR']);
+const CATS = [['food','🍜','餐飲'],['transport','🚃','交通'],['stay','🏨','住宿'],['shop','🛍️','購物'],['ticket','🎫','門票'],['other','📦','其他']];
+const KEY = 'trip-ledger-v1', RKEY = 'trip-ledger-rates';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r2 = n => Math.round(n * 100) / 100;
+const r6 = n => Math.round(n * 1e6) / 1e6;
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const catOf = id => CATS.find(c => c[0] === id) || CATS[5];
+function fmt(n, cur = S.homeCur) {
+  const d = ZERO_DEC.has(cur) ? 0 : 2;
+  return (SYM[cur] || cur + ' ') + Number(n).toLocaleString('zh-TW', {maximumFractionDigits: d});
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 1800); }
+
+/* ---------- 資料 ---------- */
+const defaults = () => ({homeCur: 'TWD', tripCur: 'JPY', members: [], cashRates: {}, cardFee: 1.5, expenses: []});
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.members)) return Object.assign(defaults(), s); } catch (e) {}
+  return defaults();
+}
+let S = load();
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+
+/* ---------- 即時匯率 ---------- */
+let live = null;
+try { live = JSON.parse(localStorage.getItem(RKEY)); } catch (e) {}
+
+async function fetchRates(force) {
+  if (!force && live && live.base === S.homeCur && Date.now() - live.fetched < 30 * 60 * 1000) return;
+  $('#rate-status').textContent = '匯率更新中…';
+  const base = S.homeCur;
+  try {
+    const j = await (await fetch('https://open.er-api.com/v6/latest/' + base)).json();
+    if (j.result !== 'success') throw new Error('bad');
+    live = {base, rates: j.rates, time: j.time_last_update_unix * 1000, fetched: Date.now()};
+  } catch (e) {
+    try {
+      const lb = base.toLowerCase();
+      const j = await (await fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/${lb}.json`)).json();
+      const rates = {}; for (const k in j[lb]) rates[k.toUpperCase()] = j[lb][k];
+      live = {base, rates, time: Date.parse(j.date), fetched: Date.now()};
+    } catch (e2) { renderRateStatus(true); return; }
+  }
+  localStorage.setItem(RKEY, JSON.stringify(live));
+  renderRateStatus();
+  if (!rateTouched) fillRate();
+  renderSettings();
+}
+// 1 外幣 = ? 本國幣
+function liveRate(cur) {
+  if (cur === S.homeCur) return 1;
+  if (!live || live.base !== S.homeCur || !live.rates[cur]) return null;
+  return 1 / live.rates[cur];
+}
+function renderRateStatus(failed) {
+  const el = $('#rate-status');
+  const lr = liveRate(S.tripCur);
+  if (!lr) { el.textContent = failed ? '⚠️ 抓不到即時匯率（離線？），可手動輸入' : '匯率載入中…'; return; }
+  const t = new Date(live.time);
+  el.textContent = `即時匯率 1 ${S.tripCur} = ${r6(lr)} ${S.homeCur}・${t.getMonth() + 1}/${t.getDate()} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')} 更新` + (failed ? '（離線，使用舊資料）' : '');
+}
+
+/* ---------- 記帳表單 ---------- */
+let method = 'cash', payer = null, split = new Set(), cat = 'food', editingId = null, rateTouched = false;
+
+function curOptions(sel) {
+  return Object.entries(CURS).map(([k, v]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${k} ${v}</option>`).join('');
+}
+function suggestRate() {
+  const cur = $('#f-cur').value, lr = liveRate(cur);
+  if (cur === S.homeCur) return {rate: 1, hint: '跟結算幣別一樣，不用換算'};
+  if (method === 'cash') {
+    if (S.cashRates[cur]) return {rate: S.cashRates[cur], hint: '你設定的現金換匯匯率（可修改）'};
+    if (lr) return {rate: r6(lr), hint: `還沒設定現金匯率，先帶入即時匯率；請改成你實際換匯的匯率`};
+    return {rate: '', hint: '請輸入你換匯時的匯率'};
+  }
+  if (lr) return {rate: r6(lr * (1 + S.cardFee / 100)), hint: `即時匯率 ${r6(lr)} ＋ 海外手續費 ${S.cardFee}%`};
+  return {rate: '', hint: '抓不到即時匯率，請手動輸入'};
+}
+function fillRate() {
+  const s = suggestRate();
+  $('#f-rate').value = s.rate; $('#rate-hint').textContent = s.hint; rateTouched = false;
+  updatePreview();
+}
+function updatePreview() {
+  const cur = $('#f-cur').value;
+  $('#rate-label').textContent = `匯率：1 ${cur} = ? ${S.homeCur}`;
+  $('#f-rate').disabled = cur === S.homeCur;
+  const a = parseFloat($('#f-amt').value), r = parseFloat($('#f-rate').value);
+  const n = split.size;
+  if (a > 0 && r > 0) {
+    const h = a * r;
+    $('#preview').innerHTML = `≈ <b>${fmt(h)}</b>` + (n > 1 ? `　每人 ${fmt(h / n)}` : '');
+  } else $('#preview').innerHTML = '≈ <b>—</b>';
+}
+function renderForm() {
+  document.querySelectorAll('#f-method button').forEach(b => b.classList.toggle('on', b.dataset.m === method));
+  $('#f-cat').innerHTML = CATS.map(([id, ic, nm]) => `<button type="button" class="chip ${id === cat ? 'on' : ''}" data-c="${id}">${ic} ${nm}</button>`).join('');
+  if (!S.members.length) {
+    $('#f-payer').innerHTML = $('#f-split').innerHTML = '<span class="muted">請先到「⚙️ 設定」新增旅伴</span>';
+    return;
+  }
+  if (!S.members.includes(payer)) payer = S.members[0];
+  $('#f-payer').innerHTML = S.members.map(m => `<button type="button" class="chip ${m === payer ? 'on' : ''}" data-n="${esc(m)}">${esc(m)}</button>`).join('');
+  $('#f-split').innerHTML = S.members.map(m => `<button type="button" class="chip ${split.has(m) ? 'on' : ''}" data-n="${esc(m)}">${esc(m)}</button>`).join('');
+  updatePreview();
+}
+function resetForm() {
+  editingId = null;
+  $('#f-amt').value = ''; $('#f-desc').value = ''; $('#f-date').value = today();
+  $('#f-cur').innerHTML = curOptions(S.tripCur);
+  split = new Set(S.members);
+  $('#editing-bar').classList.remove('on'); $('#del-btn').style.display = 'none'; $('#save-btn').textContent = '記下來';
+  renderForm(); fillRate();
+}
+function editExpense(id) {
+  const e = S.expenses.find(x => x.id === id); if (!e) return;
+  editingId = id; method = e.method; payer = e.payer; split = new Set(e.split); cat = e.cat;
+  $('#f-amt').value = e.amount; $('#f-desc').value = e.desc === catOf(e.cat)[2] ? '' : e.desc; $('#f-date').value = e.date;
+  $('#f-cur').innerHTML = curOptions(e.cur);
+  $('#f-rate').value = e.rate; rateTouched = true;
+  $('#rate-hint').textContent = '這筆記帳當時用的匯率';
+  $('#editing-bar').classList.add('on'); $('#del-btn').style.display = 'block'; $('#save-btn').textContent = '儲存修改';
+  renderForm(); showTab('add'); window.scrollTo(0, 0);
+}
+
+$('#f-method').onclick = e => { const b = e.target.closest('button'); if (!b) return; method = b.dataset.m; renderForm(); fillRate(); };
+$('#f-cur').onchange = fillRate;
+$('#f-amt').oninput = updatePreview;
+$('#f-rate').oninput = () => { rateTouched = true; updatePreview(); };
+$('#f-cat').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; cat = b.dataset.c; renderForm(); };
+$('#f-payer').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; payer = b.dataset.n; renderForm(); };
+$('#f-split').onclick = e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  const n = b.dataset.n; split.has(n) ? split.delete(n) : split.add(n); renderForm();
+};
+$('#split-all').onclick = () => { split = split.size === S.members.length ? new Set() : new Set(S.members); renderForm(); };
+$('#cancel-edit').onclick = resetForm;
+$('#del-btn').onclick = () => {
+  if (!confirm('確定刪除這筆？')) return;
+  S.expenses = S.expenses.filter(x => x.id !== editingId); save(); resetForm(); renderAll(); toast('已刪除'); showTab('list');
+};
+$('#form').onsubmit = ev => {
+  ev.preventDefault();
+  if (!S.members.length) { toast('請先新增旅伴'); showTab('set'); return; }
+  const amount = parseFloat($('#f-amt').value), cur = $('#f-cur').value;
+  const rate = cur === S.homeCur ? 1 : parseFloat($('#f-rate').value);
+  if (!(amount > 0)) return toast('請輸入金額');
+  if (!(rate > 0)) return toast('請輸入匯率');
+  if (!split.size) return toast('至少選一個人分攤');
+  const old = S.expenses.find(x => x.id === editingId);
+  const e = {
+    id: editingId || uid(), date: $('#f-date').value || today(), cat,
+    desc: $('#f-desc').value.trim() || catOf(cat)[2],
+    amount, cur, method, payer, split: S.members.filter(m => split.has(m)),
+    rate, fee: method === 'card' ? S.cardFee : 0, home: r2(amount * rate),
+    created: old ? old.created : Date.now()
+  };
+  if (method === 'cash' && cur !== S.homeCur) S.cashRates[cur] = rate;
+  if (old) S.expenses[S.expenses.indexOf(old)] = e; else S.expenses.push(e);
+  save();
+  const wasEdit = !!old;
+  resetForm(); renderAll();
+  toast(wasEdit ? '已修改 ✓' : `已記下 ${fmt(e.home)} ✓`);
+  if (wasEdit) showTab('list');
+};
+
+/* ---------- 明細 ---------- */
+function renderList() {
+  const el = $('#list');
+  if (!S.expenses.length) { el.innerHTML = '<div class="empty">還沒有任何帳目<br>到「✏️ 記一筆」開始記帳</div>'; return; }
+  const sorted = [...S.expenses].sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
+  const days = {};
+  sorted.forEach(e => (days[e.date] = days[e.date] || []).push(e));
+  const wk = '日一二三四五六';
+  el.innerHTML = Object.entries(days).map(([d, list]) => {
+    const dt = new Date(d + 'T00:00');
+    const tot = list.reduce((s, e) => s + e.home, 0);
+    return `<div class="day"><span>${dt.getMonth() + 1}/${dt.getDate()}（${wk[dt.getDay()]}）</span><span>${fmt(tot)}</span></div>` +
+      list.map(e => {
+        const c = catOf(e.cat);
+        const who = e.split.length === S.members.length ? '全員分' : e.split.map(esc).join('、') + ' 分';
+        return `<div class="item" data-id="${e.id}">
+          <div class="ic">${c[1]}</div>
+          <div class="mid"><div class="t">${esc(e.desc)}</div>
+            <div class="m"><span class="tag ${e.method}">${e.method === 'cash' ? '現金' : '刷卡'}</span>${esc(e.payer)} 付・${who}</div></div>
+          <div class="r"><div class="h">${fmt(e.home)}</div>${e.cur !== S.homeCur ? `<div class="o">${fmt(e.amount, e.cur)}</div>` : ''}</div>
+        </div>`;
+      }).join('');
+  }).join('') + '<div class="hint" style="text-align:center;margin-top:12px">點一筆可以修改或刪除</div>';
+}
+$('#list').onclick = e => { const it = e.target.closest('.item'); if (it) editExpense(it.dataset.id); };
+
+/* ---------- 結算 ---------- */
+function compute() {
+  const people = {};
+  const ensure = n => people[n] = people[n] || {paid: 0, share: 0};
+  S.members.forEach(ensure);
+  let total = 0, cash = 0, card = 0;
+  const byCur = {}, byCat = {};
+  for (const e of S.expenses) {
+    total += e.home; e.method === 'cash' ? cash += e.home : card += e.home;
+    const bc = byCur[e.cur] = byCur[e.cur] || {cash: 0, card: 0}; bc[e.method] += e.amount;
+    byCat[e.cat] = (byCat[e.cat] || 0) + e.home;
+    ensure(e.payer).paid += e.home;
+    const per = e.home / e.split.length;
+    e.split.forEach(m => ensure(m).share += per);
+  }
+  // 最少轉帳次數（貪婪配對）
+  const bal = Object.entries(people).map(([n, p]) => ({n, v: r2(p.paid - p.share)}));
+  const cred = bal.filter(b => b.v > 0.5).sort((a, b) => b.v - a.v);
+  const debt = bal.filter(b => b.v < -0.5).map(b => ({n: b.n, v: -b.v})).sort((a, b) => b.v - a.v);
+  const xfers = [];
+  let i = 0, j = 0;
+  while (i < debt.length && j < cred.length) {
+    const amt = Math.min(debt[i].v, cred[j].v);
+    if (amt > 0.5) xfers.push({from: debt[i].n, to: cred[j].n, amt: r2(amt)});
+    debt[i].v -= amt; cred[j].v -= amt;
+    if (debt[i].v < 0.5) i++;
+    if (cred[j].v < 0.5) j++;
+  }
+  return {people, total, cash, card, byCur, byCat, xfers};
+}
+function renderSum() {
+  const el = $('#sum');
+  if (!S.expenses.length) { el.innerHTML = '<div class="empty">還沒有帳目可以結算</div>'; return; }
+  const c = compute();
+  const curRows = Object.entries(c.byCur).map(([k, v]) =>
+    `<tr><td>${k}</td><td>${v.cash ? fmt(v.cash, k) : '—'}</td><td>${v.card ? fmt(v.card, k) : '—'}</td></tr>`).join('');
+  const maxCat = Math.max(...Object.values(c.byCat));
+  const catRows = CATS.filter(([id]) => c.byCat[id]).sort((a, b) => c.byCat[b[0]] - c.byCat[a[0]]).map(([id, ic, nm]) =>
+    `<div class="catrow"><div class="row"><span>${ic} ${nm}</span><span>${fmt(c.byCat[id])}</span></div><div class="bar"><i style="width:${c.byCat[id] / maxCat * 100}%"></i></div></div>`).join('');
+  const pRows = Object.entries(c.people).map(([n, p]) => {
+    const d = r2(p.paid - p.share);
+    return `<tr><td>${esc(n)}</td><td>${fmt(p.share)}</td><td>${fmt(p.paid)}</td><td class="${d > 0.5 ? 'pos' : d < -0.5 ? 'neg' : ''}">${Math.abs(d) < 0.5 ? '0' : (d > 0 ? '+' : '−') + fmt(Math.abs(d))}</td></tr>`;
+  }).join('');
+  const xf = c.xfers.length ? c.xfers.map(x =>
+    `<div class="xfer"><span class="who">${esc(x.from)}</span><span class="arrow">→ 給 →</span><span class="who">${esc(x.to)}</span><span class="amtx">${fmt(x.amt)}</span></div>`).join('')
+    : '<div class="muted">大家剛好打平，不用互相轉帳 🎉</div>';
+
+  el.innerHTML = `
+    <div class="card"><h2>💰 總共花了</h2>
+      <div class="big">${fmt(c.total)}</div>
+      <div class="split2">
+        <div class="stat cash"><div class="l">💵 現金</div><div class="v">${fmt(c.cash)}</div></div>
+        <div class="stat card"><div class="l">💳 刷卡</div><div class="v">${fmt(c.card)}</div></div>
+      </div>
+    </div>
+    <div class="card"><h2>🤝 誰要給誰多少錢</h2>${xf}
+      <button class="btn ghost" type="button" id="copy-sum">📋 複製結算文字（貼到 LINE）</button></div>
+    <div class="card"><h2>👤 每個人</h2>
+      <table><tr><th>旅伴</th><th>自己花了</th><th>先付了</th><th>差額</th></tr>${pRows}</table>
+      <div class="hint">差額＋ 代表別人要還他錢；－ 代表他要付錢給別人。</div></div>
+    <div class="card"><h2>🌏 原幣合計</h2>
+      <table><tr><th>幣別</th><th>現金</th><th>刷卡</th></tr>${curRows}</table></div>
+    <div class="card"><h2>📊 花在哪裡</h2>${catRows}</div>`;
+  $('#copy-sum').onclick = () => copySummary(c);
+}
+function copySummary(c) {
+  const lines = ['✈️ 旅費結算', `總共花了 ${fmt(c.total)}（現金 ${fmt(c.cash)}／刷卡 ${fmt(c.card)}）`, '', '👤 每人花費'];
+  Object.entries(c.people).forEach(([n, p]) => lines.push(`・${n}：${fmt(p.share)}（先付了 ${fmt(p.paid)}）`));
+  lines.push('', '🤝 轉帳');
+  if (c.xfers.length) c.xfers.forEach(x => lines.push(`・${x.from} → ${x.to}　${fmt(x.amt)}`));
+  else lines.push('・不用轉帳，剛好打平');
+  const txt = lines.join('\n');
+  (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('已複製 ✓'), () => prompt('複製以下文字：', txt));
+}
+
+/* ---------- 設定 ---------- */
+function usedCurrencies() {
+  const set = new Set([S.tripCur, ...Object.keys(S.cashRates), ...S.expenses.filter(e => e.method === 'cash').map(e => e.cur)]);
+  set.delete(S.homeCur); return [...set];
+}
+function renderSettings() {
+  $('#members').innerHTML = S.members.length
+    ? S.members.map(m => `<div class="member"><span>${esc(m)}</span><button class="x" type="button" data-n="${esc(m)}">移除</button></div>`).join('')
+    : '<div class="muted">還沒有旅伴，先把一起出去玩的人（包含自己）加進來</div>';
+  $('#s-trip').innerHTML = curOptions(S.tripCur);
+  $('#s-home').innerHTML = curOptions(S.homeCur);
+  $('#s-home').disabled = S.expenses.length > 0;
+  $('#home-hint').textContent = S.expenses.length ? '已經有帳目了，無法更改結算幣別' : '所有花費最後都換算成這個幣別來結算';
+  $('#s-fee').value = S.cardFee;
+  $('#cash-rates').innerHTML = usedCurrencies().map(cur => {
+    const lr = liveRate(cur);
+    return `<label class="f">1 ${cur} = ? ${S.homeCur}${lr ? `　<span style="font-weight:400">（即時 ${r6(lr)}）</span>` : ''}</label>
+      <div class="row"><input type="number" inputmode="decimal" step="any" min="0" data-cur="${cur}" value="${S.cashRates[cur] || ''}" placeholder="${lr ? r6(lr) : '輸入匯率'}" style="flex:3">
+      <button class="btn ghost sm" type="button" data-apply="${cur}" style="flex:1">套用</button></div>`;
+  }).join('') || '<div class="muted">尚無外幣</div>';
+}
+$('#add-member').onclick = () => {
+  const n = $('#new-member').value.trim();
+  if (!n) return;
+  if (S.members.includes(n)) return toast('已經有這個人了');
+  S.members.push(n); if (!editingId) split.add(n);
+  $('#new-member').value = ''; save(); renderAll(); toast(`已新增 ${n}`);
+};
+$('#new-member').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#add-member').click(); } };
+$('#members').onclick = e => {
+  const b = e.target.closest('.x'); if (!b) return;
+  const n = b.dataset.n;
+  if (S.expenses.some(x => x.payer === n || x.split.includes(n))) return alert(`${n} 已經有帳目了，不能移除。\n請先修改或刪除跟 ${n} 有關的帳。`);
+  S.members = S.members.filter(m => m !== n); split.delete(n); save(); renderAll();
+};
+$('#s-trip').onchange = e => { S.tripCur = e.target.value; save(); renderRateStatus(); if (!editingId) resetForm(); renderSettings(); };
+$('#s-home').onchange = e => { S.homeCur = e.target.value; save(); fetchRates(true); resetForm(); renderAll(); };
+$('#s-fee').onchange = e => { const v = parseFloat(e.target.value); S.cardFee = v >= 0 ? v : 0; save(); if (!rateTouched) fillRate(); };
+$('#refresh-rates').onclick = () => fetchRates(true).then(() => toast('匯率已更新'));
+$('#cash-rates').onchange = e => {
+  const cur = e.target.dataset.cur; if (!cur) return;
+  const v = parseFloat(e.target.value);
+  if (v > 0) S.cashRates[cur] = v; else delete S.cashRates[cur];
+  save(); if (!rateTouched) fillRate();
+};
+$('#cash-rates').onclick = e => {
+  const cur = e.target.dataset.apply; if (!cur) return;
+  const v = S.cashRates[cur]; if (!v) return toast('請先輸入匯率');
+  const list = S.expenses.filter(x => x.method === 'cash' && x.cur === cur);
+  if (!list.length) return toast(`沒有 ${cur} 現金帳`);
+  if (!confirm(`把 ${list.length} 筆 ${cur} 現金帳的匯率都改成 ${v}？`)) return;
+  list.forEach(x => { x.rate = v; x.home = r2(x.amount * v); });
+  save(); renderAll(); toast('已套用 ✓');
+};
+$('#export').onclick = () => {
+  const blob = new Blob([JSON.stringify(S, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `出國記帳-${today()}.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('#import').onclick = () => $('#import-file').click();
+$('#import-file').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!Array.isArray(d.members) || !Array.isArray(d.expenses)) throw new Error();
+    if (!confirm(`匯入 ${d.members.length} 位旅伴、${d.expenses.length} 筆帳？\n目前這支手機上的資料會被取代。`)) return;
+    S = Object.assign(defaults(), d); save(); resetForm(); renderAll(); fetchRates(); toast('匯入完成 ✓');
+  } catch (err) { alert('檔案格式不對，無法匯入'); }
+  e.target.value = '';
+};
+$('#reset').onclick = () => {
+  if (!confirm('確定清除全部帳目和旅伴？（建議先匯出備份）')) return;
+  const keep = {homeCur: S.homeCur, tripCur: S.tripCur, cardFee: S.cardFee};
+  S = Object.assign(defaults(), keep); save(); resetForm(); renderAll(); toast('已清除');
+};
+
+/* ---------- 分頁 ---------- */
+function showTab(t) {
+  document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + t));
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  window.scrollTo(0, 0);
+}
+$('#nav').onclick = e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.t); };
+
+function renderAll() { renderForm(); renderList(); renderSum(); renderSettings(); }
+
+/* ---------- 啟動 ---------- */
+resetForm(); renderAll(); renderRateStatus(); fetchRates();
+if (!S.members.length) showTab('set');
+</script>
+</body>
+</html>
