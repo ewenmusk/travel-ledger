@@ -2,7 +2,9 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#0f766e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>出國記帳</title>
@@ -20,7 +22,8 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-button{touch-action:manipulation}
+*{touch-action:manipulation}
+button,.chip,.item,nav{-webkit-user-select:none;user-select:none}
 html,body{margin:0;background:var(--bg);color:var(--text);
   font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:16px;line-height:1.5}
 header{position:sticky;top:0;z-index:5;background:var(--accent);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px}
@@ -203,6 +206,7 @@ nav button.on{color:var(--accent);font-weight:700}
       <input type="file" id="import-file" accept="application/json,.json" hidden>
       <button class="btn danger" type="button" id="reset">🗑️ 清除全部，開新旅程</button>
     </div>
+    <div class="hint" style="text-align:center">版本 v4（防放大版）</div>
   </section>
 </main>
 
@@ -618,6 +622,24 @@ function showTab(t) {
 $('#nav').onclick = e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.t); };
 
 function renderAll() { renderForm(); renderList(); renderSum(); renderSettings(); }
+
+/* ---------- 防止手機放大（給不支援 touch-action 的瀏覽器，例如部分 LINE / 舊版 iPhone） ---------- */
+(() => {
+  let last = 0, sx = 0, sy = 0;
+  document.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, {passive: true});
+  document.addEventListener('touchend', e => {
+    const now = Date.now(), t = e.target, p = e.changedTouches[0];
+    const moved = Math.abs(p.clientX - sx) > 10 || Math.abs(p.clientY - sy) > 10;   // 是滑動不是點
+    const isField = t.closest && t.closest('input,select,textarea');
+    if (now - last < 350 && !isField && !moved && e.touches.length === 0) {
+      e.preventDefault();               // 擋掉「點兩下放大」
+      const el = t.closest ? t.closest('button,.chip,.item') : null;
+      if (el) el.click();               // 但這一下還是要算點擊
+    }
+    last = now;
+  }, {passive: false});
+  ['gesturestart', 'gesturechange'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), {passive: false}));
+})();
 
 /* ---------- 啟動 ---------- */
 resetForm(); renderAll(); renderRateStatus(); fetchRates();
