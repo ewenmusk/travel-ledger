@@ -28,7 +28,17 @@ html,body{margin:0;background:var(--bg);color:var(--text);
   font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:16px;line-height:1.5}
 header{position:sticky;top:0;z-index:5;background:var(--accent);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px}
 @media (prefers-color-scheme:dark){header{background:#134e48}}
-header h1{margin:0;font-size:19px;font-weight:700}
+.trip-btn{border:0;background:transparent;color:#fff;font:inherit;font-size:19px;font-weight:700;padding:0;cursor:pointer;display:flex;align-items:baseline;gap:2px;max-width:100%;text-align:left}
+.trip-btn #trip-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trip-btn .caret{font-size:12px;font-weight:600;opacity:.9;margin-left:8px;background:rgba(255,255,255,.18);padding:2px 8px;border-radius:999px;white-space:nowrap}
+.trip-item{display:flex;width:100%;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;border-radius:12px;padding:12px;margin-bottom:8px;cursor:pointer}
+.trip-item.on{border-color:var(--accent);background:var(--accent-soft)}
+.trip-item .mid{flex:1;min-width:0}
+.trip-item .t{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trip-item .m{font-size:12px;color:var(--muted)}
+.trip-item .r{font-weight:700;white-space:nowrap}
+.checkline{display:flex;align-items:center;gap:8px;font-size:15px;margin-top:10px;cursor:pointer}
+.checkline input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--accent)}
 header .sub{font-size:12px;opacity:.85}
 main{max-width:640px;margin:0 auto;padding:14px 14px calc(90px + env(safe-area-inset-bottom))}
 section.tab{display:none}section.tab.on{display:block}
@@ -105,7 +115,7 @@ nav button.on{color:var(--accent);font-weight:700}
 .editing-bar.on{display:flex}
 .sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:none;align-items:flex-start;justify-content:center;padding:calc(env(safe-area-inset-top) + 70px) 16px 16px}
 .sheet.on{display:flex}
-.sheet-box{background:var(--card);border-radius:16px;padding:18px;width:100%;max-width:420px}
+.sheet-box{background:var(--card);border-radius:16px;padding:18px;width:100%;max-width:420px;max-height:calc(100vh - 100px);overflow-y:auto}
 .sheet-box h3{margin:0 0 12px;font-size:18px}
 .sheet-box input{font-size:18px}
 .sheet-box .row{margin-top:4px}
@@ -114,7 +124,7 @@ nav button.on{color:var(--accent);font-weight:700}
 </head>
 <body>
 <header>
-  <h1>✈️ 出國記帳</h1>
+  <button type="button" class="trip-btn" id="trip-btn"><span>✈️ </span><span id="trip-name">出國記帳</span><span class="caret">▾ 切換／新增</span></button>
   <div class="sub" id="rate-status">匯率載入中…</div>
 </header>
 
@@ -167,6 +177,13 @@ nav button.on{color:var(--accent);font-weight:700}
   <!-- ===== 設定 ===== -->
   <section class="tab" id="tab-set">
     <div class="card">
+      <h2>🧳 這趟旅程</h2>
+      <label class="f">旅程名稱</label>
+      <input id="s-trip-name" type="text" autocomplete="off">
+      <button class="btn ghost" type="button" id="open-trips">切換／新增旅程</button>
+    </div>
+
+    <div class="card">
       <h2>👥 旅伴</h2>
       <div id="members"></div>
       <div class="row" style="margin-top:10px">
@@ -200,13 +217,13 @@ nav button.on{color:var(--accent);font-weight:700}
 
     <div class="card">
       <h2>💾 資料</h2>
-      <div class="hint" style="margin-top:0">資料只存在這支手機的瀏覽器裡。要給旅伴看或換手機，可以匯出檔案再匯入。</div>
-      <button class="btn ghost" type="button" id="export">⬇️ 匯出資料</button>
-      <button class="btn ghost" type="button" id="import">⬆️ 匯入資料</button>
+      <div class="hint" style="margin-top:0">資料只存在這支手機的瀏覽器裡。要給旅伴看或換手機，可以匯出檔案再匯入（匯入會變成一趟新旅程，不會蓋掉現有的）。</div>
+      <button class="btn ghost" type="button" id="export">⬇️ 匯出這趟旅程</button>
+      <button class="btn ghost" type="button" id="import">⬆️ 匯入旅程</button>
       <input type="file" id="import-file" accept="application/json,.json" hidden>
-      <button class="btn danger" type="button" id="reset">🗑️ 清除全部，開新旅程</button>
+      <button class="btn danger" type="button" id="reset">🗑️ 刪除這趟旅程</button>
     </div>
-    <div class="hint" style="text-align:center">版本 v4（防放大版）</div>
+    <div class="hint" style="text-align:center">版本 v5（多趟旅程）</div>
   </section>
 </main>
 
@@ -225,6 +242,19 @@ nav button.on{color:var(--accent);font-weight:700}
     <div class="row">
       <button class="btn ghost" type="button" id="sheet-close">完成</button>
       <button class="btn" type="button" id="sheet-add">加入</button>
+    </div>
+  </div>
+</div>
+<div class="sheet" id="trips-sheet">
+  <div class="sheet-box">
+    <h3>🧳 我的旅程</h3>
+    <div id="trip-list"></div>
+    <label class="f" style="margin-top:16px">開一趟新的旅程（舊的會留著）</label>
+    <input id="new-trip-name" type="text" placeholder="例如：2027 大阪" enterkeyhint="done" autocomplete="off">
+    <label class="checkline"><input type="checkbox" id="copy-members" checked> 沿用目前的旅伴</label>
+    <div class="row">
+      <button class="btn ghost" type="button" id="trips-close">關閉</button>
+      <button class="btn" type="button" id="trip-create">＋ 新增</button>
     </div>
   </div>
 </div>
@@ -254,12 +284,25 @@ function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.ad
 
 /* ---------- 資料 ---------- */
 const defaults = () => ({homeCur: 'TWD', tripCur: 'JPY', members: [], cashRates: {}, cardFee: 1.5, expenses: []});
-function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.members)) return Object.assign(defaults(), s); } catch (e) {}
-  return defaults();
+// 多趟旅程：DB = {current: 旅程id, trips: [旅程, ...]}；S = 目前這趟
+const DBKEY = 'trip-ledger-v2';
+const newTrip = (name, base) => Object.assign(defaults(), base || {}, {id: uid(), name, created: Date.now(), expenses: [], cashRates: {}});
+function loadDB() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DBKEY));
+    if (d && Array.isArray(d.trips) && d.trips.length) { d.trips = d.trips.map(t => Object.assign(defaults(), t)); return d; }
+  } catch (e) {}
+  // 舊版只有一趟：搬進「我的旅程」（舊資料原封不動留著當備份）
+  let old = null;
+  try { old = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  const t = Object.assign(defaults(), old && Array.isArray(old.members) ? old : {}, {id: uid(), name: '我的旅程', created: Date.now()});
+  return {current: t.id, trips: [t]};
 }
-let S = load();
-const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+let DB = loadDB();
+let S = DB.trips.find(t => t.id === DB.current) || DB.trips[0];
+DB.current = S.id;
+const save = () => localStorage.setItem(DBKEY, JSON.stringify(DB));
+save();
 
 /* ---------- 即時匯率 ---------- */
 let live = null;
@@ -556,6 +599,7 @@ function renderSettings() {
   $('#s-home').disabled = S.expenses.length > 0;
   $('#home-hint').textContent = S.expenses.length ? '已經有帳目了，無法更改結算幣別' : '所有花費最後都換算成這個幣別來結算';
   $('#s-fee').value = S.cardFee;
+  if (document.activeElement !== $('#s-trip-name')) $('#s-trip-name').value = S.name || '';
   $('#cash-rates').innerHTML = usedCurrencies().map(cur => {
     const lr = liveRate(cur);
     return `<label class="f">1 ${cur} = ? ${S.homeCur}${lr ? `　<span style="font-weight:400">（即時 ${r6(lr)}）</span>` : ''}</label>
@@ -593,25 +637,80 @@ $('#cash-rates').onclick = e => {
 $('#export').onclick = () => {
   const blob = new Blob([JSON.stringify(S, null, 2)], {type: 'application/json'});
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = `出國記帳-${today()}.json`; a.click();
+  a.href = URL.createObjectURL(blob); a.download = `${S.name || '出國記帳'}-${today()}.json`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 $('#import').onclick = () => $('#import-file').click();
 $('#import-file').onchange = async e => {
-  const f = e.target.files[0]; if (!f) return;
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let d;
   try {
-    const d = JSON.parse(await f.text());
+    d = JSON.parse(await f.text());
     if (!Array.isArray(d.members) || !Array.isArray(d.expenses)) throw new Error();
-    if (!confirm(`匯入 ${d.members.length} 位旅伴、${d.expenses.length} 筆帳？\n目前這支手機上的資料會被取代。`)) return;
-    S = Object.assign(defaults(), d); save(); resetForm(); renderAll(); fetchRates(); toast('匯入完成 ✓');
-  } catch (err) { alert('檔案格式不對，無法匯入'); }
-  e.target.value = '';
+  } catch (err) { alert('檔案格式不對，無法匯入'); return; }
+  const name = d.name || f.name.replace(/\.json$/i, '');
+  if (!confirm(`匯入「${name}」：${d.members.length} 位旅伴、${d.expenses.length} 筆帳？\n會變成一趟新旅程，現有的旅程不受影響。`)) return;
+  const t = Object.assign(defaults(), d, {id: uid(), name, created: Date.now()});
+  DB.trips.push(t); switchTrip(t.id); toast('匯入完成 ✓');
 };
 $('#reset').onclick = () => {
-  if (!confirm('確定清除全部帳目和旅伴？（建議先匯出備份）')) return;
+  if (!confirm(`確定刪除「${S.name}」？\n裡面 ${S.expenses.length} 筆帳都會不見（建議先匯出備份）`)) return;
   const keep = {homeCur: S.homeCur, tripCur: S.tripCur, cardFee: S.cardFee};
-  S = Object.assign(defaults(), keep); save(); resetForm(); renderAll(); toast('已清除');
+  DB.trips = DB.trips.filter(t => t.id !== S.id);
+  if (!DB.trips.length) DB.trips.push(newTrip('我的旅程', keep));
+  const latest = [...DB.trips].sort((a, b) => b.created - a.created)[0];
+  switchTrip(latest.id); toast('已刪除');
 };
+
+/* ---------- 多趟旅程 ---------- */
+function tripTotal(t) { return t.expenses.reduce((s, e) => s + e.home, 0); }
+function tripDates(t) {
+  if (!t.expenses.length) return '還沒有帳目';
+  const ds = t.expenses.map(e => e.date).sort();
+  const f = d => d.slice(5).replace('-', '/');
+  return (ds[0] === ds[ds.length - 1] ? f(ds[0]) : `${f(ds[0])}～${f(ds[ds.length - 1])}`) + `・${t.expenses.length} 筆`;
+}
+function renderTrips() {
+  $('#trip-list').innerHTML = [...DB.trips].sort((a, b) => b.created - a.created).map(t =>
+    `<button type="button" class="trip-item ${t.id === S.id ? 'on' : ''}" data-id="${t.id}">
+      <div class="mid"><div class="t">${t.id === S.id ? '✓ ' : ''}${esc(t.name)}</div>
+        <div class="m">${tripDates(t)}${t.members.length ? '・' + t.members.map(esc).join('、') : ''}</div></div>
+      <div class="r">${fmt(tripTotal(t), t.homeCur)}</div>
+    </button>`).join('');
+}
+function openTrips() {
+  renderTrips(); $('#new-trip-name').value = ''; $('#copy-members').checked = true;
+  $('#trips-sheet').classList.add('on');
+}
+function closeTrips() { $('#new-trip-name').blur(); $('#trips-sheet').classList.remove('on'); }
+function switchTrip(id) {
+  S = DB.trips.find(t => t.id === id) || DB.trips[0];
+  DB.current = S.id; save();
+  method = 'cash'; payer = null;
+  closeTrips(); resetForm(); renderAll(); renderRateStatus(); fetchRates(); showTab('add');
+}
+function createTrip() {
+  const d = new Date();
+  const name = $('#new-trip-name').value.trim() || `新旅程 ${d.getMonth() + 1}/${d.getDate()}`;
+  const base = {homeCur: S.homeCur, tripCur: S.tripCur, cardFee: S.cardFee};
+  if ($('#copy-members').checked) base.members = [...S.members];
+  const t = newTrip(name, base);
+  DB.trips.push(t); switchTrip(t.id); toast(`已開新旅程「${name}」`);
+}
+$('#trip-btn').onclick = openTrips;
+$('#open-trips').onclick = openTrips;
+$('#trips-close').onclick = closeTrips;
+$('#trip-create').onclick = createTrip;
+$('#new-trip-name').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); createTrip(); } };
+$('#trips-sheet').onclick = e => {
+  if (e.target.id === 'trips-sheet') return closeTrips();
+  const b = e.target.closest('.trip-item'); if (b) switchTrip(b.dataset.id);
+};
+$('#s-trip-name').onchange = e => {
+  const v = e.target.value.trim();
+  if (v) { S.name = v; save(); renderTripName(); toast('已改名 ✓'); } else e.target.value = S.name;
+};
+function renderTripName() { $('#trip-name').textContent = S.name || '出國記帳'; document.title = (S.name || '出國記帳') + '｜出國記帳'; }
 
 /* ---------- 分頁 ---------- */
 function showTab(t) {
@@ -621,7 +720,7 @@ function showTab(t) {
 }
 $('#nav').onclick = e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.t); };
 
-function renderAll() { renderForm(); renderList(); renderSum(); renderSettings(); }
+function renderAll() { renderTripName(); renderForm(); renderList(); renderSum(); renderSettings(); }
 
 /* ---------- 防止手機放大（給不支援 touch-action 的瀏覽器，例如部分 LINE / 舊版 iPhone） ---------- */
 (() => {
