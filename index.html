@@ -37,6 +37,12 @@ header{position:sticky;top:0;z-index:5;background:var(--accent);color:#fff;paddi
 .trip-item .t{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .trip-item .m{font-size:12px;color:var(--muted)}
 .trip-item .r{font-weight:700;white-space:nowrap}
+.trip-row{display:flex;gap:6px;align-items:stretch;margin-bottom:8px}
+.trip-row .trip-item{margin-bottom:0;flex:1;min-width:0}
+.pen{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:12px;min-width:52px;font-size:13px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.pen b{font-size:18px;font-weight:400;line-height:1}
+.trip-edit{display:flex;gap:6px;margin-bottom:8px;align-items:center}
+.trip-edit input{flex:1;min-width:0;font-size:18px}
 .checkline{display:flex;align-items:center;gap:8px;font-size:15px;margin-top:10px;cursor:pointer}
 .checkline input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--accent)}
 header .sub{font-size:12px;opacity:.85}
@@ -223,7 +229,7 @@ nav button.on{color:var(--accent);font-weight:700}
       <input type="file" id="import-file" accept="application/json,.json" hidden>
       <button class="btn danger" type="button" id="reset">🗑️ 刪除這趟旅程</button>
     </div>
-    <div class="hint" style="text-align:center">版本 v5（多趟旅程）</div>
+    <div class="hint" style="text-align:center">版本 v6（旅程可改名）</div>
   </section>
 </main>
 
@@ -670,15 +676,40 @@ function tripDates(t) {
   const f = d => d.slice(5).replace('-', '/');
   return (ds[0] === ds[ds.length - 1] ? f(ds[0]) : `${f(ds[0])}～${f(ds[ds.length - 1])}`) + `・${t.expenses.length} 筆`;
 }
+let renamingId = null;
 function renderTrips() {
   $('#trip-list').innerHTML = [...DB.trips].sort((a, b) => b.created - a.created).map(t =>
-    `<button type="button" class="trip-item ${t.id === S.id ? 'on' : ''}" data-id="${t.id}">
-      <div class="mid"><div class="t">${t.id === S.id ? '✓ ' : ''}${esc(t.name)}</div>
-        <div class="m">${tripDates(t)}${t.members.length ? '・' + t.members.map(esc).join('、') : ''}</div></div>
-      <div class="r">${fmt(tripTotal(t), t.homeCur)}</div>
-    </button>`).join('');
+    t.id === renamingId
+    ? `<div class="trip-edit">
+        <input id="rename-input" type="text" value="${esc(t.name)}" enterkeyhint="done" autocomplete="off">
+        <button type="button" class="btn sm" data-save="${t.id}">儲存</button>
+        <button type="button" class="btn ghost sm" data-cancel="1" style="margin:0">取消</button>
+      </div>`
+    : `<div class="trip-row">
+        <button type="button" class="trip-item ${t.id === S.id ? 'on' : ''}" data-id="${t.id}">
+          <div class="mid"><div class="t">${t.id === S.id ? '✓ ' : ''}${esc(t.name)}</div>
+            <div class="m">${tripDates(t)}${t.members.length ? '・' + t.members.map(esc).join('、') : ''}</div></div>
+          <div class="r">${fmt(tripTotal(t), t.homeCur)}</div>
+        </button>
+        <button type="button" class="pen" data-rename="${t.id}"><b>✏️</b>改名</button>
+      </div>`).join('');
+  const inp = $('#rename-input');
+  if (inp) { inp.focus(); inp.select(); }
 }
+function saveRename(id) {
+  const t = DB.trips.find(x => x.id === id), v = ($('#rename-input').value || '').trim();
+  if (!t) return;
+  if (!v) return toast('名字不能空白');
+  t.name = v; save(); renamingId = null;
+  renderTrips(); renderTripName(); renderSettings(); toast('已改名 ✓');
+}
+$('#trip-list').onkeydown = e => {
+  if (e.target.id !== 'rename-input') return;
+  if (e.key === 'Enter') { e.preventDefault(); saveRename(renamingId); }
+  if (e.key === 'Escape') { renamingId = null; renderTrips(); }
+};
 function openTrips() {
+  renamingId = null;
   renderTrips(); $('#new-trip-name').value = ''; $('#copy-members').checked = true;
   $('#trips-sheet').classList.add('on');
 }
@@ -704,11 +735,21 @@ $('#trip-create').onclick = createTrip;
 $('#new-trip-name').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); createTrip(); } };
 $('#trips-sheet').onclick = e => {
   if (e.target.id === 'trips-sheet') return closeTrips();
+  const pen = e.target.closest('[data-rename]');
+  if (pen) { renamingId = pen.dataset.rename; return renderTrips(); }
+  const sv = e.target.closest('[data-save]');
+  if (sv) return saveRename(sv.dataset.save);
+  if (e.target.closest('[data-cancel]')) { renamingId = null; return renderTrips(); }
   const b = e.target.closest('.trip-item'); if (b) switchTrip(b.dataset.id);
 };
-$('#s-trip-name').onchange = e => {
+// 設定頁的名稱：邊打邊存
+$('#s-trip-name').oninput = e => {
   const v = e.target.value.trim();
-  if (v) { S.name = v; save(); renderTripName(); toast('已改名 ✓'); } else e.target.value = S.name;
+  if (v) { S.name = v; save(); renderTripName(); }
+};
+$('#s-trip-name').onchange = e => {
+  if (!e.target.value.trim()) e.target.value = S.name;
+  else toast('已改名 ✓');
 };
 function renderTripName() { $('#trip-name').textContent = S.name || '出國記帳'; document.title = (S.name || '出國記帳') + '｜出國記帳'; }
 
